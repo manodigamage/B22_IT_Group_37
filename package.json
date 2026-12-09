@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "description": "IS4600 Group 37 - Cucumber + Cypress automation for the QA Training App",
   "scripts": {
+    "prepare": "husky",
+    "check": "node scripts/check-features.js",
     "cy:open": "cypress open",
     "test": "cypress run",
     "test:api": "cypress run --expose tags=@api",
@@ -11,8 +13,12 @@
   "devDependencies": {
     "@badeball/cypress-cucumber-preprocessor": "^28.0.1",
     "@bahmutov/cypress-esbuild-preprocessor": "^2.2.8",
+    "@cucumber/cucumber-expressions": "^20.2.0",
+    "@cucumber/gherkin": "^43.1.0",
+    "@cucumber/messages": "^35.0.0",
     "cypress": "^16.5.1",
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "husky": "^9.1.7"
   },
   "private": true,
   "cypress-cucumber-preprocessor": {

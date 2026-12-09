@@ -1,0 +1,20 @@
+name: Check features
+
+# Static checks only (Gherkin syntax, step matching, tag rules). No app and no Cypress binary needed.
+on:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      CYPRESS_INSTALL_BINARY: "0" # skip the ~500 MB Cypress download
+      HUSKY: "0" # don't install git hooks in CI
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check

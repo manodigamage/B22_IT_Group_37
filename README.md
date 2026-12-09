@@ -80,6 +80,22 @@ b22_it_group_37/   (repo root)
   scenario should FAIL. That is a bug to report, not a test to "fix".
 - **Git:** work on your own branch (e.g. `m2-plants`), commit only your folders, open a PR to `main`.
 
+## Before you push
+
+Git hooks (husky) are installed automatically by `npm install` (the `prepare` script).
+
+- **On commit** it refuses staged `node_modules/`, `reports/`, `cypress/screenshots/`, `cypress/videos/`,
+  `.idea/` and `cypress.env.json`, and refuses changes to shared files (`step_definitions/common/**`,
+  `commands.js`, `context.js`, `cypress.config.js`, `package.json`, `package-lock.json`, `scripts/**`,
+  `.husky/**`). Changed one on purpose after asking the group? Set `ALLOW_SHARED=1` for that commit
+  (PowerShell: `$env:ALLOW_SHARED=1`, Git Bash: `ALLOW_SHARED=1 git commit ...`).
+- **On push** it refuses pushes to `main` (push your branch and open a PR; the owner merges) and runs
+  `npm run check`.
+- **`npm run check`** takes about a second and needs neither the app nor Cypress. It fails on Gherkin
+  syntax errors, undefined or ambiguous steps (and duplicate step definitions), a missing `@M<n>`,
+  `@api`/`@ui` or `@M<n>-API|UI-<n>` ID tag, and leftover `@only` / `@focus`. Run it whenever you edit a
+  feature; fix what it reports before pushing.
+
 ## 5. Step catalogue
 
 Placeholders work in every quoted value, URL and request body:

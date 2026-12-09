@@ -1,0 +1,29 @@
+{
+  "name": "qa-training-app-automation",
+  "version": "1.0.0",
+  "description": "IS4600 Group 37 - Cucumber + Cypress automation for the QA Training App",
+  "scripts": {
+    "cy:open": "cypress open",
+    "test": "cypress run",
+    "test:api": "cypress run --expose tags=@api",
+    "test:ui": "cypress run --expose tags=@ui"
+  },
+  "devDependencies": {
+    "@badeball/cypress-cucumber-preprocessor": "^28.0.1",
+    "@bahmutov/cypress-esbuild-preprocessor": "^2.2.8",
+    "cypress": "^16.5.1",
+    "esbuild": "^0.28.2"
+  },
+  "private": true,
+  "cypress-cucumber-preprocessor": {
+    "stepDefinitions": [
+      "cypress/support/step_definitions/**/*.js"
+    ],
+    "filterSpecs": true,
+    "omitFiltered": true,
+    "html": {
+      "enabled": true,
+      "output": "reports/cucumber-report.html"
+    }
+  }
+}

@@ -1,0 +1,128 @@
+name: Bug report
+description: Report a bug found in the QA Training App (IS4600 Task 3, Group 37)
+labels: ["bug", "status: new"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Before you submit:** search the open issues first. The same fault seen in both the API and the UI is **one** bug, so add your findings to the existing issue instead of opening a new one.
+
+        **Issue title:** start with a tag, then a short summary. The two lines below are **examples only**:
+        - `[API] POST /api/admin/categories accepts an 11-character name`
+        - `[UI][Categories] Delete error shows '1 sub-categories'`
+
+        **Bug ID** = `BUG-<this issue's number>`. It is assigned automatically once you submit.
+
+  - type: input
+    id: reported_by
+    attributes:
+      label: Reported by
+      description: Your name and index number.
+      placeholder: "e.g. A. Perera, 224057H"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: How soon it should be fixed.
+      options:
+        - High
+        - Medium
+        - Low
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: How badly it breaks the system.
+      options:
+        - Blocker
+        - Critical
+        - Major
+        - Minor
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - UI
+        - API
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A short paragraph - what is wrong and where.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps that anyone can follow from a fresh start.
+      placeholder: |
+        1. Log in as admin / Admin@123
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: test_data
+    attributes:
+      label: Test data
+      description: Exact values used (names, IDs, request body, account).
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: Quote the SRS v2.2 section and the exact message or behaviour.
+      placeholder: "SRS v2.2 section 4.2: ... Message: \"...\""
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: What the app really did, with the exact message or status code.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why_priority
+    attributes:
+      label: Why this priority
+      description: One sentence.
+    validations:
+      required: true
+
+  - type: input
+    id: scenario_tag
+    attributes:
+      label: Scenario tag
+      description: The automated scenario that found it, if any.
+      placeholder: "e.g. @M1-API-03"
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Crop tightly to the problem. The report is printed in black and white, so make sure it is readable without colour. Drag the image into this box.
+    validations:
+      required: false

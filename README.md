@@ -96,6 +96,17 @@ Git hooks (husky) are installed automatically by `npm install` (the `prepare` sc
   `@api`/`@ui` or `@M<n>-API|UI-<n>` ID tag, and leftover `@only` / `@focus`. Run it whenever you edit a
   feature; fix what it reports before pushing.
 
+## Reporting a bug
+
+1. **Search the open issues first.** The same fault in the API and the UI is **one** bug: add to the
+   existing issue instead of opening a second one.
+2. **Issues -> New issue -> Bug report** and fill in the form. Start the title with `[API] ...` or
+   `[UI][<Page>] ...`. Priority is High/Medium/Low (how soon to fix), Severity is
+   Blocker/Critical/Major/Minor (how badly it breaks the system).
+3. **Bug ID = `BUG-<issue number>`** (issue #12 is BUG-12). Use it in the printed bug report.
+4. **Tag the failing scenario** with `@bug-<number>` (e.g. `@M1-API-03 @bug-12`) so the test and the report
+   point at each other. The failing scenario must stay failing until the bug is fixed.
+
 ## 5. Step catalogue
 
 Placeholders work in every quoted value, URL and request body:

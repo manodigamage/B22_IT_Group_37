@@ -24,6 +24,8 @@ module.exports = defineConfig({
       adminPassword: "Admin@123",
       clientUsername: "user",
       clientPassword: "User@123",
+      // Password of the client accounts that tests create ("these clients exist:").
+      newClientPassword: "Passw0rd1",
     },
 
     async setupNodeEvents(on, config) {

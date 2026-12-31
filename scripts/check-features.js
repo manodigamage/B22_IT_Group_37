@@ -130,6 +130,7 @@ async function loadStepDefinitions(registry) {
       // Step files may mention these at load time; they are only *used* inside step bodies.
       Cypress: new Proxy({}, { get: () => () => undefined }),
       cy: new Proxy({}, { get: () => () => undefined }),
+      ...Object.fromEntries(["before", "beforeEach", "afterEach", "after"].map((hook) => [hook, () => {}])),
     };
     sandbox.globalThis = sandbox;
     try {

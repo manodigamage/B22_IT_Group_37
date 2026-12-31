@@ -7,9 +7,12 @@
  *   a. every .feature under cypress/e2e parses (Gherkin syntax)
  *   b. every step in every scenario (Scenario Outlines expanded) matches EXACTLY ONE
  *      step definition; two definitions with identical expression text also fail
- *   c. tag rules: feature has @M<n> (except cypress/e2e/common) and exactly one of @api/@ui;
- *      every scenario has an ID tag @M<n>-(API|UI)-<n> (except cypress/e2e/common)
+ *   c. tag rules: feature has @M<n> and exactly one of @api/@ui; every scenario has an ID tag
+ *      @M<n>-(API|UI)-<n> (cypress/e2e/common and cypress/e2e/examples need neither);
+ *      a known bug has both @known-bug and its number, e.g. @BUG-07
  *   d. no @only / @focus left in any feature or scenario
+ *   e. the style rules from the lectures (style-rules.js). With --style=warn they are only counted, not
+ *      enforced: that is what pre-push uses, so unfinished work can still be pushed.
  */
 const fs = require("fs");
 const path = require("path");
@@ -22,18 +25,26 @@ const {
   ParameterType,
   ExpressionFactory,
 } = require("@cucumber/cucumber-expressions");
+const { scenarioProblems, lengthTip, codeProblems, repeatedSteps } = require("./style-rules");
 
 const ROOT = path.resolve(__dirname, "..");
 const FEATURES_DIR = path.join(ROOT, "cypress", "e2e");
-const STEPS_DIR = path.join(ROOT, "cypress", "support", "step_definitions");
-const COMMON_DIR = "cypress/e2e/common/";
+const SUPPORT_DIR = path.join(ROOT, "cypress", "support");
+const STEPS_DIR = path.join(SUPPORT_DIR, "step_definitions");
+const OLD_STEPS = "cypress/support/step_definitions/common/old_steps.js";
+const NOBODYS_TEST_CASES = ["cypress/e2e/common/", "cypress/e2e/examples/"]; // these need no module or ID tags
+const STYLE_ONLY_COUNTED = process.argv.includes("--style=warn");
 
 const MODULE_TAG = /^@M\d+$/;
 const ID_TAG = /^@M\d+-(API|UI)-\d+$/;
+const BUG_TAG = /^@BUG-\d{2}$/;
 const FORBIDDEN_TAGS = ["@only", "@focus"];
 
 const errors = [];
+const styleProblems = [];
+const tips = [];
 const fail = (where, message) => errors.push({ where, message });
+const style = (where, message) => styleProblems.push({ where, message });
 
 const rel = (file) => path.relative(ROOT, file).split(path.sep).join("/");
 
@@ -110,13 +121,14 @@ async function loadStepDefinitions(registry) {
 
     const sandbox = {
       console,
-      __register: (kind, expression) => definitions.push({ kind, expression, file: rel(file) }),
+      __register: (kind, expression, fn) => definitions.push({ kind, expression, fn, file: rel(file) }),
       __defineParameterType: (def) => {
         try {
           registry.defineParameterType(
             new ParameterType(
               def.name,
-              def.regexp,
+              // The patterns were made in the sandbox, so pass their text, not the RegExp objects.
+              [].concat(def.regexp).map((pattern) => pattern.source || pattern),
               Object,
               def.transformer || ((s) => s),
               def.useForSnippets !== false,
@@ -130,6 +142,7 @@ async function loadStepDefinitions(registry) {
       // Step files may mention these at load time; they are only *used* inside step bodies.
       Cypress: new Proxy({}, { get: () => () => undefined }),
       cy: new Proxy({}, { get: () => () => undefined }),
+      ...Object.fromEntries(["before", "beforeEach", "afterEach", "after"].map((hook) => [hook, () => {}])),
     };
     sandbox.globalThis = sandbox;
     try {
@@ -196,7 +209,7 @@ function scenariosOf(feature) {
 }
 
 function checkTags(uri, feature) {
-  const isCommon = uri.startsWith(COMMON_DIR);
+  const isCommon = NOBODYS_TEST_CASES.some((dir) => uri.startsWith(dir));
   const featureTags = feature.tags.map((t) => t.name);
 
   if (!isCommon && !featureTags.some((t) => MODULE_TAG.test(t))) {
@@ -232,6 +245,13 @@ function checkTags(uri, feature) {
     for (const tag of tags.filter((t) => FORBIDDEN_TAGS.includes(t))) {
       fail(where, `Scenario "${sc.name}" has ${tag} - remove it before committing`);
     }
+    const bugTags = tags.filter((t) => /^@bug/i.test(t));
+    for (const tag of bugTags.filter((t) => !BUG_TAG.test(t))) {
+      fail(where, `Scenario "${sc.name}" has ${tag} - write it like @BUG-07, with the number from the bug report`);
+    }
+    if (bugTags.length > 0 !== tags.includes("@known-bug")) {
+      fail(where, `Scenario "${sc.name}" needs both tags for a known bug: @known-bug and its number, e.g. @BUG-07`);
+    }
     for (const ex of sc.examples || []) {
       for (const tag of ex.tags.map((t) => t.name).filter((t) => FORBIDDEN_TAGS.includes(t))) {
         fail(`${uri}:${ex.location.line}`, `Examples of "${sc.name}" has ${tag} - remove it before committing`);
@@ -240,17 +260,21 @@ function checkTags(uri, feature) {
   }
 }
 
-function checkSteps(uri, pickles, definitions, stepTextById) {
+function checkSteps(uri, pickles, definitions, lineOf) {
   const reported = new Set();
+  const oldLines = {}; // scenario id -> lines with a step from old_steps.js
   for (const pickle of pickles) {
     for (const step of pickle.steps) {
+      const line = lineOf.get(step.astNodeIds[0]);
       const matches = definitions.filter((d) => d.compiled.match(step.text));
-      if (matches.length === 1) continue;
+      if (matches.length === 1) {
+        if (matches[0].file === OLD_STEPS) (oldLines[pickle.astNodeIds[0]] ||= new Set()).add(line);
+        continue;
+      }
       const key = `${pickle.name}|${step.text}|${matches.length}`;
       if (reported.has(key)) continue;
       reported.add(key);
-      const line = stepTextById.get(step.astNodeIds[0]);
-      const where = line ? `${uri}:${line}` : uri;
+      const where = `${uri}:${line}`;
       if (matches.length === 0) {
         fail(where, `undefined step in scenario "${pickle.name}": ${step.text}`);
       } else {
@@ -262,6 +286,33 @@ function checkSteps(uri, pickles, definitions, stepTextById) {
       }
     }
   }
+  return oldLines;
+}
+
+function checkStyle(uri, feature, oldLines) {
+  for (const { background } of feature.children) {
+    if (background && background.steps.some((step) => ["Action", "Outcome"].includes(step.keywordType))) {
+      style(`${uri}:${background.location.line}`, "Background is for Given steps only.");
+    }
+  }
+  for (const scenario of scenariosOf(feature)) {
+    scenarioProblems(scenario, [...(oldLines[scenario.id] || [])]).forEach(({ line, message }) =>
+      style(`${uri}:${line}`, message)
+    );
+    const tip = lengthTip(scenario);
+    if (tip) tips.push({ where: `${uri}:${tip.line}`, message: tip.message });
+  }
+}
+
+function checkCode(definitions) {
+  for (const file of walk(SUPPORT_DIR, ".js").filter((f) => rel(f) !== OLD_STEPS)) {
+    codeProblems(fs.readFileSync(file, "utf8"), file.startsWith(STEPS_DIR)).forEach(({ line, message }) =>
+      style(`${rel(file)}:${line}`, message)
+    );
+  }
+  repeatedSteps(definitions.filter((d) => d.file !== OLD_STEPS)).forEach(({ repeated, original }) =>
+    style(repeated.file, `"${repeated.text}" does the same as "${original.text}" (${original.file}). Use that step.`)
+  );
 }
 
 function stepLines(feature) {
@@ -289,6 +340,7 @@ async function main() {
 
   const registry = new ParameterTypeRegistry();
   const definitions = await loadStepDefinitions(registry);
+  checkCode(definitions);
 
   let scenarioCount = 0;
   for (const file of featureFiles) {
@@ -305,13 +357,32 @@ async function main() {
     }
     scenarioCount += pickles.length;
     checkTags(uri, feature);
-    checkSteps(uri, pickles, definitions, stepLines(feature));
+    const oldLines = checkSteps(uri, pickles, definitions, stepLines(feature));
+    checkStyle(uri, feature, oldLines);
   }
 
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
+  const print = (list, mark) => list.forEach((p) => console.error(`  ${mark} ${p.where}\n    ${p.message}\n`));
+
   if (errors.length) {
     console.error(`\ncheck-features: ${errors.length} problem(s) found\n`);
-    for (const e of errors) console.error(`  ✖ ${e.where}\n    ${e.message}\n`);
+    print(errors, "✖");
+  }
+  if (styleProblems.length && STYLE_ONLY_COUNTED) {
+    console.error(
+      `\ncheck-features: ${styleProblems.length} style problem(s). They don't stop the push, but the pull request ` +
+        "will show them. See the list with `npm run check`.\n"
+    );
+  } else if (styleProblems.length) {
+    console.error(`\ncheck-features: ${styleProblems.length} style problem(s) (README.md, "Writing a scenario")\n`);
+    print(styleProblems, "✖");
+  }
+  if (tips.length && !STYLE_ONLY_COUNTED) {
+    console.error(`\ncheck-features: ${tips.length} tip(s), nothing you must fix\n`);
+    print(tips, "·");
+  }
+
+  if (errors.length || (styleProblems.length && !STYLE_ONLY_COUNTED)) {
     console.error("Fix the problems above, then run `npm run check` again.");
     process.exit(1);
   }

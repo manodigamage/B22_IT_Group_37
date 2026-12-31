@@ -281,6 +281,6 @@ Found a new bug? Add it to the group's bug sheet first and use the next free num
   Cucumber's dry run), steps defined twice, missing tags, leftover `@only`, and most of the rules in sections 4 and 5.
 - **On commit**, a hook refuses `node_modules/`, `reports/`, screenshots, `.idea/` and changes to shared files. Changed a
   shared file on purpose, after asking the group? Git Bash: `ALLOW_SHARED=1 git commit ...`, PowerShell:
-  `$env:ALLOW_SHARED=1`.
+  `$env:ALLOW_SHARED=1`. Merging `main` into your branch is always fine.
 - **On push**, a hook refuses pushes to `main` and runs the check. Style problems don't stop you from pushing unfinished
   work, but the pull request shows them.

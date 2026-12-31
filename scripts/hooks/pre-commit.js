@@ -2,12 +2,12 @@
 /**
  * pre-commit (called from .husky/pre-commit)
  *   a. refuses staged build/IDE/secret files (node_modules, reports, screenshots, videos, .idea, cypress.env.json)
- *   b. refuses staged changes to shared files unless ALLOW_SHARED=1
+ *   b. refuses staged changes to shared files unless ALLOW_SHARED=1 (or while finishing a merge)
  *
  * For testing, pass file paths as arguments instead of reading the git index:
  *   node scripts/hooks/pre-commit.js cypress/support/commands.js
  */
-const { execFileSync } = require("child_process");
+const { execFileSync, spawnSync } = require("child_process");
 
 const FORBIDDEN_DIRS = ["node_modules", "reports", "cypress/screenshots", "cypress/videos", ".idea"];
 const FORBIDDEN_FILES = ["cypress.env.json"];
@@ -38,6 +38,9 @@ const added = override.length ? override : git(["diff", "--cached", "--name-only
 // Every kind of change, deletions included.
 const changed = override.length ? override : git(["diff", "--cached", "--name-only", "-z", "--no-renames"]);
 
+// While a merge is being finished, the shared changes come from the other branch, not from you.
+const isMerge = !override.length && spawnSync("git", ["rev-parse", "--quiet", "--verify", "MERGE_HEAD"]).status === 0;
+
 const norm = (p) => p.replace(/\\/g, "/");
 
 const isInDir = (file, dir) => {
@@ -63,7 +66,7 @@ if (forbidden.length) {
   console.error("  Unstage them (they should be covered by .gitignore).\n");
 }
 
-if (shared.length && process.env.ALLOW_SHARED !== "1") {
+if (shared.length && !isMerge && process.env.ALLOW_SHARED !== "1") {
   blocked = true;
   console.error("\n✖ Shared file changed. Ask the group first. Override: set ALLOW_SHARED=1");
   shared.forEach((f) => console.error(`    ${f}`));

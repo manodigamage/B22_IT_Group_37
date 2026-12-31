@@ -15,8 +15,11 @@ const FORBIDDEN_FILES = ["cypress.env.json"];
 // A trailing "/" means "everything under this folder".
 const SHARED = [
   "cypress/support/step_definitions/common/",
+  "cypress/support/pages/shared/",
   "cypress/support/commands.js",
   "cypress/support/context.js",
+  "cypress/support/test_data.js",
+  "cypress/support/cleanup.js",
   "cypress.config.js",
   "package.json",
   "package-lock.json",

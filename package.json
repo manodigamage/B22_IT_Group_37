@@ -7,6 +7,7 @@
     "check": "node scripts/check-features.js",
     "cy:open": "cypress open",
     "test": "cypress run",
+    "test:new": "cypress run --expose \"tags=not @known-bug\"",
     "test:api": "cypress run --expose tags=@api",
     "test:ui": "cypress run --expose tags=@ui"
   },

@@ -1,44 +1,109 @@
 /**
- * Shared state for ONE scenario. It is reset before every scenario (see hooks.js),
- * so scenarios never depend on each other.
+ * What ONE scenario knows. It is reset before every scenario (see hooks.js), so scenarios never depend on
+ * each other.
  *
- *   ctx.token       - bearer token used by "When I send ..." API steps (null = Guest)
- *   ctx.uiSessions  - logins to put in the browser before a page opens
- *   ctx.vars        - values saved with "I save the response field ... as ..."
+ *   ctx.token       token the API steps send (null = nobody is logged in)
+ *   ctx.uiSessions  logins to put in the browser before a page opens
+ *   ctx.tag         4 random letters at the end of every name this scenario creates
+ *   ctx.names       label in the feature file -> real name in the app
+ *   ctx.ids         label in the feature file -> id in the app
+ *   ctx.created     what the API clients created, for the clean-up
+ *   ctx.adminToken  token for set-up and clean-up. It is not the one the scenario is testing with
+ *   ctx.vars        values saved by the old steps
  */
-export const ctx = {
-  token: null,
-  uiSessions: {},
-  vars: {},
-};
+export const ctx = {};
 
 export function resetContext() {
-  ctx.token = null;
-  ctx.uiSessions = {};
-  ctx.vars = {};
+  Object.assign(ctx, {
+    token: null,
+    uiSessions: {},
+    tag: randomFrom("bcdfghjkmnpqrstvwxz", 4), // no vowels, so it can never be a real word
+    names: {},
+    ids: {},
+    created: [],
+    adminToken: null,
+    vars: {},
+  });
 }
 
-/** Random lowercase letters, used to keep test data unique between runs. */
-export function randomLetters(length) {
-  const letters = "abcdefghijklmnopqrstuvwxyz";
+function randomFrom(letters, length) {
   let out = "";
-  for (let i = 0; i < length; i++) out += letters[Math.floor(Math.random() * letters.length)];
+  for (let i = 0; i < length; i += 1) out += letters[Math.floor(Math.random() * letters.length)];
   return out;
 }
 
+/** Random lowercase letters. */
+export function randomLetters(length) {
+  return randomFrom("abcdefghijklmnopqrstuvwxyz", length);
+}
+
+// ---------------------------------------------------------------- names
+
+// The longest name the app accepts (SRS 6.3.2, 6.4.2 and 7.2).
+const LONGEST = { category: 10, plant: 25, client: 20 };
+
 /**
- * Replaces placeholders inside step text, URLs and request bodies:
- *   {rand:4}  -> 4 random letters, e.g. "Cat{rand:4}" -> "Catqzme" (7 characters)
- *   {catId}   -> a value saved earlier with "I save the response field ... as "catId""
- * Anything else in braces (for example JSON) is left alone.
- * The same {rand:N} placeholder gets a NEW value every time it is used. To reuse one
- * random name in later steps, save it with: Given I save the text "Cat{rand:4}" as "catName"
+ * Names in a feature file are LABELS. A step that creates something asks for a unique real name:
+ *   newName("category", "Indoor")  ->  "Indoo qzkw"    (the label, cut to fit, plus this scenario's letters)
+ * so two runs never clash. Later steps get the same name back with nameOf("Indoor").
+ */
+export function newName(kind, label) {
+  if (ctx.names[label]) {
+    throw new Error(`"${label}" is already used in this scenario. Give the new ${kind} another name.`);
+  }
+  const start = kind === "client" ? label.replace(/\W/g, "") : label; // usernames: letters, numbers and _ only
+  const end = (kind === "client" ? "_" : " ") + ctx.tag;
+  const room = LONGEST[kind] - end.length;
+  const taken = Object.values(ctx.names);
+  let name = start.slice(0, room).trim() + end;
+  for (let n = 2; taken.includes(name); n += 1) {
+    name = start.slice(0, room - String(n).length).trim() + n + end;
+  }
+  ctx.names[label] = name;
+  return name;
+}
+
+/** The real name behind a label. Any other text comes back with its {placeholders} filled in. */
+export function nameOf(text) {
+  return ctx.names[text] || interpolate(text);
+}
+
+/** The id behind a label. A number such as "999999" comes back unchanged. */
+export function idOf(label) {
+  if (ctx.ids[label]) return ctx.ids[label];
+  if (/^\d+$/.test(label)) return label;
+  throw new Error(`"${label}" has no id. Create it earlier in the scenario, e.g. with "these plants exist:".`);
+}
+
+/**
+ * The API clients call this after a create request: .then(remember("plant")).
+ * It keeps the new id for idOf() and for the clean-up. A refused request is ignored.
+ */
+export function remember(kind) {
+  return (res) => {
+    if (res.status !== 201) return;
+    const { id, parentId, name, username } = res.body.data;
+    ctx.created.push({ kind, id, parentId });
+    const label = Object.keys(ctx.names).find((l) => ctx.names[l] === (name || username));
+    if (label) ctx.ids[label] = id;
+  };
+}
+
+/**
+ * Fills in placeholders inside a longer text:
+ *   {Indoor}  the real name behind the label Indoor
+ *   {tag}     this scenario's 4 letters (searching for them finds only this scenario's data)
+ *   {rand:4}  4 random letters, new ones every time
+ * Anything else in braces is left alone.
  */
 export function interpolate(text) {
   if (text === undefined || text === null) return text;
+  const known = { tag: ctx.tag, ...ctx.vars, ...ctx.names };
   return String(text)
     .replace(/\{rand:(\d+)\}/g, (_, n) => randomLetters(Number(n)))
-    .replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (match, name) =>
-      Object.prototype.hasOwnProperty.call(ctx.vars, name) ? String(ctx.vars[name]) : match
+    .replace(/\{([A-Za-z_][\w ]*)\}/g, (match, name) =>
+      Object.prototype.hasOwnProperty.call(known, name) ? String(known[name]) : match
     );
 }
+
+resetContext();

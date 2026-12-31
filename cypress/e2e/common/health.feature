@@ -1,12 +1,11 @@
 @smoke @api
 Feature: Application health
-  A quick check that the app and its database are running before anything else is tested.
-  If this fails, start the app first (see the Deployment Guide).
+  Run this first. If it fails, start the app (see the Deployment Guide).
 
-  Scenario: The health endpoint reports the application and database as UP
-    Given I am authenticated as "guest"
-    When I send a "GET" request to "/api/health"
+  Scenario: The app and its database are running
+    When the health of the app is checked
     Then the response status should be 200
     And the response message should be "Application is running"
-    And the response field "data.status" should be "UP"
-    And the response field "data.database" should be "UP"
+    And the response data should be:
+      | status   | UP |
+      | database | UP |

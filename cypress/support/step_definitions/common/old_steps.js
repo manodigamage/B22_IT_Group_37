@@ -1,16 +1,75 @@
 /**
- * Generic UI steps. Elements are found by their data-testid attribute
- * (right-click an element -> Inspect to see it, e.g. data-testid="category-name").
+ * OLD STEPS - do not use them in new scenarios. `npm run check` rejects them.
  *
- * Full list with examples: see README.md -> "Step catalogue".
+ * They describe clicks, addresses, JSON and test ids, which belongs in page objects and API clients. They are only
+ * here so that scenarios written before that change still run. Delete this file once nothing uses it any more.
  */
 import { Given, When, Then } from "@badeball/cypress-cucumber-preprocessor";
 import { ctx, interpolate } from "../../context";
 
-// ---------------------------------------------------------------- logins
+const RESPONSE = "lastResponse";
 
-// Logs in through the API and puts the login in the browser (fast, no typing).
-// Use the login form steps below only when the login page itself is being tested.
+function parseBody(docString) {
+  const text = interpolate(docString);
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    return text; // not valid JSON: sent as it is
+  }
+}
+
+// ---------------------------------------------------------------- API
+
+Given("I am authenticated as {string}", (role) => {
+  if (role === "guest") {
+    ctx.token = null;
+  } else if (role === "invalid token") {
+    ctx.token = "invalid.token.value";
+  } else {
+    cy.apiLogin(role).then((data) => {
+      ctx.token = data.token;
+    });
+  }
+});
+
+Given("I am authenticated as client {string} with password {string}", (username, password) => {
+  cy.apiLogin("client", interpolate(username), interpolate(password)).then((data) => {
+    ctx.token = data.token;
+  });
+});
+
+When("I send a {string} request to {string}", (method, url) => {
+  cy.then(() => cy.apiRequest(method, interpolate(url), { token: ctx.token }).as(RESPONSE));
+});
+
+When("I send a {string} request to {string} with body:", (method, url, docString) => {
+  cy.then(() =>
+    cy.apiRequest(method, interpolate(url), { token: ctx.token, body: parseBody(docString) }).as(RESPONSE)
+  );
+});
+
+Given("the admin has sent a {string} request to {string} with body:", (method, url, docString) => {
+  cy.apiLogin("admin").then((data) => {
+    cy.apiRequest(method, interpolate(url), { token: data.token, body: parseBody(docString) })
+      .then((res) => {
+        expect(res.status, `set-up request ${method} ${url} succeeded`).to.be.within(200, 299);
+      })
+      .as(RESPONSE);
+  });
+});
+
+Then("I save the response field {string} as {string}", (path, name) => {
+  cy.get(`@${RESPONSE}`).then((res) => {
+    ctx.vars[name] = Cypress._.get(res.body, interpolate(path));
+  });
+});
+
+Given("I save the text {string} as {string}", (text, name) => {
+  ctx.vars[name] = interpolate(text);
+});
+
+// ---------------------------------------------------------------- UI
+
 Given("I am logged in to the Admin App", () => {
   cy.apiLogin("admin").then((data) => {
     ctx.uiSessions.admin = data;
@@ -33,8 +92,6 @@ Given("I am a guest", () => {
   ctx.uiSessions = {};
 });
 
-// ---------------------------------------------------------------- navigation
-
 When("I open the page {string}", (path) => {
   cy.then(() => cy.visitWithSessions(interpolate(path), ctx.uiSessions));
 });
@@ -42,12 +99,6 @@ When("I open the page {string}", (path) => {
 Then("I should be on the page {string}", (path) => {
   cy.location("pathname").should("eq", interpolate(path));
 });
-
-Then("the browser tab title should be {string}", (title) => {
-  cy.title().should("eq", interpolate(title));
-});
-
-// ---------------------------------------------------------------- actions
 
 When("I type {string} into {string}", (text, testId) => {
   const value = interpolate(text);
@@ -79,8 +130,6 @@ When("I log in through the form with username {string} and password {string}", (
   cy.byTestId("login-submit").click();
 });
 
-// ---------------------------------------------------------------- checks
-
 Then("{string} should contain {string}", (testId, text) => {
   cy.byTestId(testId).should("contain.text", interpolate(text));
 });
@@ -109,12 +158,4 @@ Then("{string} should be enabled", (testId) => {
 
 Then("{string} should have the value {string}", (testId, value) => {
   cy.byTestId(testId).should("have.value", interpolate(value));
-});
-
-Then("the text {string} should be visible", (text) => {
-  cy.contains(interpolate(text)).should("be.visible");
-});
-
-Then("the text {string} should not be visible", (text) => {
-  cy.contains(interpolate(text)).should("not.exist");
 });

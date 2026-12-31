@@ -7,8 +7,8 @@
  *   a. every .feature under cypress/e2e parses (Gherkin syntax)
  *   b. every step in every scenario (Scenario Outlines expanded) matches EXACTLY ONE
  *      step definition; two definitions with identical expression text also fail
- *   c. tag rules: feature has @M<n> (except cypress/e2e/common) and exactly one of @api/@ui;
- *      every scenario has an ID tag @M<n>-(API|UI)-<n> (except cypress/e2e/common)
+ *   c. tag rules: feature has @M<n> and exactly one of @api/@ui; every scenario has an ID tag
+ *      @M<n>-(API|UI)-<n> (cypress/e2e/common and cypress/e2e/examples need neither)
  *   d. no @only / @focus left in any feature or scenario
  */
 const fs = require("fs");
@@ -26,7 +26,7 @@ const {
 const ROOT = path.resolve(__dirname, "..");
 const FEATURES_DIR = path.join(ROOT, "cypress", "e2e");
 const STEPS_DIR = path.join(ROOT, "cypress", "support", "step_definitions");
-const COMMON_DIR = "cypress/e2e/common/";
+const NOBODYS_TEST_CASES = ["cypress/e2e/common/", "cypress/e2e/examples/"]; // these need no module or ID tags
 
 const MODULE_TAG = /^@M\d+$/;
 const ID_TAG = /^@M\d+-(API|UI)-\d+$/;
@@ -116,7 +116,8 @@ async function loadStepDefinitions(registry) {
           registry.defineParameterType(
             new ParameterType(
               def.name,
-              def.regexp,
+              // The patterns were made in the sandbox, so pass their text, not the RegExp objects.
+              [].concat(def.regexp).map((pattern) => pattern.source || pattern),
               Object,
               def.transformer || ((s) => s),
               def.useForSnippets !== false,
@@ -197,7 +198,7 @@ function scenariosOf(feature) {
 }
 
 function checkTags(uri, feature) {
-  const isCommon = uri.startsWith(COMMON_DIR);
+  const isCommon = NOBODYS_TEST_CASES.some((dir) => uri.startsWith(dir));
   const featureTags = feature.tags.map((t) => t.name);
 
   if (!isCommon && !featureTags.some((t) => MODULE_TAG.test(t))) {

@@ -93,12 +93,13 @@ export function remember(kind) {
  * Fills in placeholders inside a longer text:
  *   {Indoor}  the real name behind the label Indoor
  *   {tag}     this scenario's 4 letters (searching for them finds only this scenario's data)
+ *   {TAG}     the same letters in capitals, to search in another letter case
  *   {rand:4}  4 random letters, new ones every time
  * Anything else in braces is left alone.
  */
 export function interpolate(text) {
   if (text === undefined || text === null) return text;
-  const known = { tag: ctx.tag, ...ctx.vars, ...ctx.names };
+  const known = { tag: ctx.tag, TAG: ctx.tag.toUpperCase(), ...ctx.vars, ...ctx.names };
   return String(text)
     .replace(/\{rand:(\d+)\}/g, (_, n) => randomLetters(Number(n)))
     .replace(/\{([A-Za-z_][\w ]*)\}/g, (match, name) =>

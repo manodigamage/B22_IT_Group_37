@@ -35,8 +35,12 @@ Then("the text {string} should be visible", (text) => {
   AppPage.text(interpolate(text)).should("be.visible");
 });
 
+// The text may still be in a hidden part of the page.
 Then("the text {string} should not be visible", (text) => {
-  AppPage.text(interpolate(text)).should("not.exist");
+  const unwanted = interpolate(text);
+  AppPage.body().should(($body) => {
+    expect(AppPage.visibleTextOf($body).includes(unwanted), `"${unwanted}" is visible on the page`).to.eq(false);
+  });
 });
 
 Then("the browser tab title should be {string}", (title) => {

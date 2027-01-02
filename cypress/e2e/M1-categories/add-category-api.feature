@@ -46,6 +46,13 @@ Feature: Adding a category through the API
       | 3      | {rand:3}      |
       | 10     | {rand:6}{tag} |
 
+  # This one depends on timing: it fails in most runs, but not in all of them.
+  @M1-API-04 @224057H-TC-004 @known-bug @BUG-16
+  Scenario: Only one category is saved when four equal requests arrive at the same moment
+    When 4 requests add the main category "Race" at the same moment
+    Then 1 request gets 201 and 3 requests get 409
+    And only one category is called "Race"
+
   @M1-API-06 @224057H-TC-006
   Scenario: The same name in capitals is a duplicate
     Given these categories exist:

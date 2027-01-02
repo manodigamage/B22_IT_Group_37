@@ -34,6 +34,10 @@ When("the admin adds a category with the exact name {string} under {string}", (n
   add(nameOf(name), parent);
 });
 
+When("{int} requests add the main category {string} at the same moment", (count, label) => {
+  CategoryApi.createAtOnce(count, ctx.token, { name: nameFor(label), parentId: null }).as("responses");
+});
+
 // ---------------------------------------------------------------- what was really saved
 // These ask the API again, as the admin, because an answer alone does not prove that something was saved.
 

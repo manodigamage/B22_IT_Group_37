@@ -6,6 +6,8 @@ const PATH = "/api/admin/categories";
 export const CategoryApi = {
   // body: { name, parentId } - parentId null makes a main category
   create: (token, body) => cy.apiRequest("POST", PATH, { token, body }).then(remember("category")),
+  /** The same request several times at the same moment. Yields all the answers. */
+  createAtOnce: (count, token, body) => cy.apiRequestsAtOnce(count, "POST", PATH, { token, body }),
   getById: (token, id) => cy.apiRequest("GET", `${PATH}/${id}`, { token }),
   update: (token, id, body) => cy.apiRequest("PUT", `${PATH}/${id}`, { token, body }),
   remove: (token, id) => cy.apiRequest("DELETE", `${PATH}/${id}`, { token }),

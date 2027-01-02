@@ -2,7 +2,7 @@ import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { AccountApi } from "../../api/AccountApi";
 import { UserApi } from "../../api/UserApi";
 import { ctx, interpolate, nameOf, newName } from "../../context";
-import { asAdmin } from "../../test_data";
+import { asAdmin, createClient } from "../../test_data";
 
 afterEach(() => {
   const userId = ctx.vars.restoreUserId;
@@ -73,6 +73,14 @@ Given("the Admin deactivates that Client", () => {
   );
 });
 
+Given("an inactive Client named {string} exists", (label) => {
+  createClient({ name: label, status: "Inactive" });
+  cy.then(() => {
+    ctx.vars.restoreUserId = idOf(label);
+    ctx.vars.restoreUsername = nameOf(label);
+  });
+});
+
 Given("the upper-case username for Client {string} is saved as {string}", (label, key) => {
   ctx.vars[key] = nameOf(label).toUpperCase();
 });
@@ -99,6 +107,14 @@ When("the admin searches users for the upper-case partial of Client {string}", (
 
 When("the user list is requested", () => {
   UserApi.list(ctx.token, { page: 1, size: 10 }).as("lastResponse");
+});
+
+When("the admin deactivates Client {string}", (label) => {
+  UserApi.deactivate(ctx.token, idOf(label)).as("lastResponse");
+});
+
+When("the admin activates Client {string}", (label) => {
+  UserApi.activate(ctx.token, idOf(label)).as("lastResponse");
 });
 
 When("the Client checks their profile", () => {

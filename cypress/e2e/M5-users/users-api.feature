@@ -155,3 +155,20 @@ Feature: User Management and Client Registration - API
     When the Client checks their profile
     Then the response status should be 401
     And the response message should be "Your account is inactive. Please contact support."
+
+  @M5-API-134 @224193U-TC-134
+  Scenario: Admin cannot deactivate a Client who is already inactive
+    Given an inactive Client named "Inactive" exists
+    And the admin is logged in
+    When the admin deactivates Client "Inactive"
+    Then the response status should be 409
+    And the response message should be "User is already inactive"
+
+  @M5-API-135 @224193U-TC-135
+  Scenario: Admin can reactivate an inactive Client
+    Given an inactive Client named "Inactive" exists
+    And the admin is logged in
+    When the admin activates Client "Inactive"
+    Then the response status should be 200
+    And the response message should be "User activated successfully."
+    And the response field "data.status" should be "ACTIVE"

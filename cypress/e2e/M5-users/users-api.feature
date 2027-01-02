@@ -122,3 +122,28 @@ Feature: User Management and Client Registration - API
     Then the response status should be 201
     And the response field "data.role" should be "CLIENT"
     And the response field "data.status" should be "ACTIVE"
+
+  @M5-API-130 @224193U-TC-130
+  Scenario: An Admin can retrieve a registered Client user
+    Given these clients exist:
+      | name   |
+      | Client |
+    And the admin is logged in
+    When the admin searches users for "Client"
+    Then the response shows Client "Client" as the only result
+
+  @M5-API-131 @224193U-TC-131
+  Scenario: A Client cannot retrieve the Admin user list
+    Given a client is logged in
+    When the user list is requested
+    Then the response status should be 403
+    And the response message should be "You do not have permission to access this resource"
+
+  @M5-API-132 @224193U-TC-132
+  Scenario: Admin user search is partial and case-insensitive
+    Given these clients exist:
+      | name   |
+      | Client |
+    And the admin is logged in
+    When the admin searches users for the upper-case partial of Client "Client"
+    Then the response shows Client "Client" as the only result

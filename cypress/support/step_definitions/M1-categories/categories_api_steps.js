@@ -30,6 +30,10 @@ When("the admin adds a category with the exact name {string}", (name) => {
   add(nameOf(name));
 });
 
+When("the admin adds a category with the exact name {string} under {string}", (name, parent) => {
+  add(nameOf(name), parent);
+});
+
 // ---------------------------------------------------------------- what was really saved
 // These ask the API again, as the admin, because an answer alone does not prove that something was saved.
 

@@ -79,3 +79,10 @@ Feature: Adding a category through the API
     Then the response status should be 400
     And the response field "errors.parentId" should be "Parent category must be a main category"
     And no category is called "Mini"
+
+  @M1-API-09 @224057H-TC-009 @known-bug @BUG-17
+  Scenario: A wrong name and a wrong parent are both reported
+    When the admin adds a category with the exact name "Ab" under "999999"
+    Then the response status should be 400
+    And the response field "errors.name" should be "Category name must be between 3 and 10 characters"
+    And the response field "errors.parentId" should be "Parent category not found"

@@ -62,6 +62,9 @@ export const AppPage = {
   address: () => cy.location("pathname"),
   tabTitle: () => cy.title(),
   text: (text) => cy.contains(text),
+  body: () => cy.get("body"),
+  /** All the text a user can see, so without the hidden parts of the page. */
+  visibleTextOf: ($body) => $body[0].innerText,
 
   /** The green or red message box at the top of a page. */
   message: () => cy.get('[role="alert"] .alert-text'),

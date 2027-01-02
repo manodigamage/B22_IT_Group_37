@@ -27,6 +27,11 @@ Then("the {string} page is shown", (page) => {
   AppPage.address().should("match", AppPage.addressPattern(page));
 });
 
+// Then the "Buy Plant" page for "Fern" is shown: Fern's own page, not just any Buy Plant page.
+Then("the {string} page for {string} is shown", (page, label) => {
+  AppPage.address().should("eq", AppPage.addressFor(page, label));
+});
+
 Then("the message {string} is shown", (message) => {
   AppPage.message().should("have.text", interpolate(message));
 });

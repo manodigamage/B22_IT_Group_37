@@ -232,6 +232,7 @@ Given the "Add Plant" page is open                          # or: is opened, for
 Given the "Edit Plant" page for "Fern" is open
 Given the "Plants" page is open with only this scenario's data
 Then the "Plants" page is shown
+Then the "Edit Plant" page for "Fern" is shown              # Fern's own page, not just any Edit Plant page
 And the message "Plant created successfully" is shown
 And the text "Plant not found" should be visible            # or: should not be visible
 And the browser tab title should be "Plants | QA Training App Admin"

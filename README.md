@@ -173,8 +173,9 @@ Scenario: A category stays in the list when the admin cancels its deletion
 | An exact text: too short, too long, empty | `nameOf(text)` too: text that isn't a label stays as it is |
 | The id | `idOf(label)` |
 
-Inside a longer text, use placeholders: `{Indoor}` is the real name, `{tag}` the four letters, `{rand:6}` six random
-letters. Need an exact length? End with the tag: `{rand:6}{tag}` is ten letters.
+Inside a longer text, use placeholders: `{Indoor}` is the real name, `{tag}` the four letters, `{TAG}` the same letters in
+capitals, `{rand:6}` six random letters. Need an exact length? End with the tag: `{rand:6}{tag}` is ten letters. Testing
+that a search ignores capitals? Search for part of the names plus the tag: `"ERN {TAG}"` finds `"Fern"`.
 
 **Clean-up is automatic**, also when a scenario fails: everything with the scenario's letters at the end of its name is
 deleted. Only client accounts stay, because the app cannot delete them.

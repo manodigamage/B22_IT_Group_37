@@ -2,6 +2,7 @@ import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { AccountApi } from "../../api/AccountApi";
 import { UserApi } from "../../api/UserApi";
 import { ctx, interpolate, nameOf, newName } from "../../context";
+import { RegistrationPage } from "../../pages/M5-users/RegistrationPage";
 import { asAdmin, createClient } from "../../test_data";
 
 afterEach(() => {
@@ -128,6 +129,17 @@ When("a Client registration is submitted with:", (table) => {
   AccountApi.register(body).as("lastResponse");
 });
 
+When("the Client registration form is opened", () => {
+  RegistrationPage.open();
+});
+
+When("the visitor submits a Client registration with:", (table) => {
+  const values = Object.fromEntries(
+    Object.entries(table.rowsHash()).map(([label, value]) => [label, interpolate(value)])
+  );
+  RegistrationPage.submit(values);
+});
+
 Then("the response shows Client {string} as the only result", (label) => {
   cy.get("@lastResponse").then((response) => {
     const { content, totalElements } = response.body.data;
@@ -136,4 +148,27 @@ Then("the response shows Client {string} as the only result", (label) => {
     expect(content[0].username, "matching Client username").to.eq(nameOf(label));
     expect(content[0].role, "matching user role").to.eq("CLIENT");
   });
+});
+
+Then("the registration form shows every required field", () => {
+  RegistrationPage.requiredFields.forEach((field) => {
+    RegistrationPage.field(field).should("be.visible");
+  });
+});
+
+Then("the registration form shows the required-field errors", () => {
+  const errors = {
+    "Full Name": "Full name is required",
+    Email: "Email is required",
+    Username: "Username is required",
+    Password: "Password is required",
+    "Confirm Password": "Please confirm your password",
+  };
+  Object.entries(errors).forEach(([field, message]) => {
+    RegistrationPage.fieldError(field).should("contain.text", message);
+  });
+});
+
+Then("the registration field {string} shows error {string}", (field, message) => {
+  RegistrationPage.fieldError(field).should("contain.text", message);
 });

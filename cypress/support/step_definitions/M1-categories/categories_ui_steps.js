@@ -34,6 +34,10 @@ When("the admin saves the form with the exact name {string}", (name) => {
   CategoryFormPage.save({ name: nameOf(name) });
 });
 
+When("the admin saves the form with the parent {string}", (parent) => {
+  CategoryFormPage.save({ parent: nameOf(parent) });
+});
+
 // ---------------------------------------------------------------- what the list shows
 // These open the list and search for the category, so it is found on whatever page it would be.
 
@@ -47,6 +51,10 @@ function expectInList(label, parent) {
 
 Then("the category list shows {string} as a main category", (label) => {
   expectInList(label, "");
+});
+
+Then("the category list shows {string} under {string}", (label, parent) => {
+  expectInList(label, nameOf(parent));
 });
 
 Then("the category list does not show {string}", (label) => {

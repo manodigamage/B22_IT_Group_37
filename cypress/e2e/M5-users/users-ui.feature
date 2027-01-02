@@ -109,3 +109,82 @@ Feature: User Management and Client Registration - UI
       | Password         | Test@12345                 |
       | Confirm Password | Test@12345                 |
     Then the registration field "Username" shows error "Username is already taken"
+
+  @M5-UI-145 @224193U-TC-145
+  Scenario: The Admin user list shows Client accounts and excludes Admin accounts
+    Given a Client named "Client" exists
+    And the admin is logged in
+    When the Admin Users page is opened
+    Then the Admin user list shows Client "Client" and excludes Admin accounts
+
+  @M5-UI-146 @224193U-TC-146
+  Scenario: Admin search finds a Client by partial username
+    Given a Client named "Client" exists
+    And the admin is logged in
+    And the "Users" page is open
+    When the Admin searches users for "Client"
+    Then the Admin user list includes Client "Client"
+
+  @M5-UI-146 @224193U-TC-146
+  Scenario: Admin search finds a Client by email
+    Given a Client named "Client" exists
+    And the admin is logged in
+    And the "Users" page is open
+    When the Admin searches users for "{Client}@example.com"
+    Then the Admin user list includes Client "Client"
+
+  @M5-UI-147 @224193U-TC-147
+  Scenario: The Active filter includes active Clients
+    Given a Client named "Client" exists
+    And the admin is logged in
+    And the "Users" page is open
+    When the Admin filters users by "ACTIVE"
+    Then the Admin user list includes Client "Client"
+
+  @M5-UI-147 @224193U-TC-147
+  Scenario: The Inactive filter excludes active Clients
+    Given a Client named "Client" exists
+    And the admin is logged in
+    And the "Users" page is open
+    When the Admin filters users by "INACTIVE"
+    Then the Admin user list excludes Client "Client"
+
+  @M5-UI-148 @224193U-TC-148 @known-bug @BUG-12
+  Scenario: Cancelling deactivation keeps a Client active
+    Given a Client named "Client" exists
+    And the admin is logged in
+    And the "Users" page is open
+    When the Admin cancels deactivation of Client "Client"
+    Then the row for Client "Client" shows status "Active"
+
+  @M5-UI-149 @224193U-TC-149
+  Scenario: Deactivating a Client changes its status to Inactive
+    Given a Client named "Client" exists
+    And the admin is logged in
+    And the "Users" page is open
+    When the Admin deactivates Client "Client"
+    Then the row for Client "Client" shows status "Inactive"
+
+  @M5-UI-149 @224193U-TC-149
+  Scenario: Activating an inactive Client changes its status to Active
+    Given an inactive Client named "Inactive" exists
+    And the admin is logged in
+    And the "Users" page is open
+    When the Admin activates Client "Inactive"
+    Then the row for Client "Inactive" shows status "Active"
+
+  @M5-UI-150 @224193U-TC-150
+  Scenario: A deactivated signed-in Client is redirected to Login
+    Given a Client named "Client" exists
+    And the client "Client" is logged in
+    And the admin is logged in
+    And the "Users" page is open
+    When the Admin deactivates Client "Client" and the Client revisits the Plant Catalog
+    Then the "Login" page is shown
+    And the message "Your account is inactive. Please contact support." is shown
+
+  @M5-UI-151 @known-bug @BUG-13
+  Scenario: The Admin top bar spells Training correctly
+    Given the admin is logged in
+    When the Admin Users page is opened
+    Then the text "QA Training App" should be visible

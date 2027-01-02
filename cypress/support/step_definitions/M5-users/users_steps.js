@@ -3,7 +3,16 @@ import { AccountApi } from "../../api/AccountApi";
 import { UserApi } from "../../api/UserApi";
 import { ctx, interpolate, nameOf, newName } from "../../context";
 import { RegistrationPage } from "../../pages/M5-users/RegistrationPage";
+import { UsersPage } from "../../pages/M5-users/UsersPage";
 import { asAdmin, createClient } from "../../test_data";
+
+function createTrackedClient(label, status) {
+  createClient({ name: label, status });
+  cy.then(() => {
+    ctx.vars.restoreUserId = idOf(label);
+    ctx.vars.restoreUsername = nameOf(label);
+  });
+}
 
 afterEach(() => {
   const userId = ctx.vars.restoreUserId;
@@ -75,11 +84,11 @@ Given("the Admin deactivates that Client", () => {
 });
 
 Given("an inactive Client named {string} exists", (label) => {
-  createClient({ name: label, status: "Inactive" });
-  cy.then(() => {
-    ctx.vars.restoreUserId = idOf(label);
-    ctx.vars.restoreUsername = nameOf(label);
-  });
+  createTrackedClient(label, "Inactive");
+});
+
+Given("a Client named {string} exists", (label) => {
+  createTrackedClient(label);
 });
 
 Given("the upper-case username for Client {string} is saved as {string}", (label, key) => {
@@ -140,6 +149,34 @@ When("the visitor submits a Client registration with:", (table) => {
   RegistrationPage.submit(values);
 });
 
+When("the Admin Users page is opened", () => {
+  UsersPage.open();
+});
+
+When("the Admin searches users for {string}", (query) => {
+  UsersPage.search(nameOf(query));
+});
+
+When("the Admin filters users by {string}", (status) => {
+  UsersPage.filterByStatus(interpolate(status));
+});
+
+When("the Admin cancels deactivation of Client {string}", (username) => {
+  UsersPage.cancelDeactivation(nameOf(username));
+});
+
+When("the Admin deactivates Client {string}", (username) => {
+  UsersPage.deactivate(nameOf(username));
+});
+
+When("the Admin activates Client {string}", (username) => {
+  UsersPage.activate(nameOf(username));
+});
+
+When("the Admin deactivates Client {string} and the Client revisits the Plant Catalog", (username) => {
+  UsersPage.deactivateAndVisitCatalog(nameOf(username));
+});
+
 Then("the response shows Client {string} as the only result", (label) => {
   cy.get("@lastResponse").then((response) => {
     const { content, totalElements } = response.body.data;
@@ -171,4 +208,20 @@ Then("the registration form shows the required-field errors", () => {
 
 Then("the registration field {string} shows error {string}", (field, message) => {
   RegistrationPage.fieldError(field).should("contain.text", message);
+});
+
+Then("the Admin user list shows Client {string} and excludes Admin accounts", (username) => {
+  UsersPage.list().should("contain.text", nameOf(username)).and("not.contain.text", "admin");
+});
+
+Then("the Admin user list includes Client {string}", (username) => {
+  UsersPage.list().should("contain.text", nameOf(username));
+});
+
+Then("the Admin user list excludes Client {string}", (username) => {
+  UsersPage.list().should("not.contain.text", nameOf(username));
+});
+
+Then("the row for Client {string} shows status {string}", (username, status) => {
+  UsersPage.row(nameOf(username)).should("contain.text", interpolate(status));
 });

@@ -2,6 +2,26 @@ import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { AccountApi } from "../../api/AccountApi";
 import { UserApi } from "../../api/UserApi";
 import { ctx, interpolate, nameOf, newName } from "../../context";
+import { asAdmin } from "../../test_data";
+
+afterEach(() => {
+  const userId = ctx.vars.restoreUserId;
+  const username = ctx.vars.restoreUsername;
+  if (!userId || !username) return;
+
+  return asAdmin((token) =>
+    UserApi.list(token, { search: username, status: "ALL", page: 1, size: 10 }).then((response) => {
+      expect(response.status, "Client status cleanup lookup").to.eq(200);
+      const user = response.body.data.content.find((entry) => entry.id === userId);
+      expect(user, "test Client remains listed").to.exist;
+      if (user.status !== "INACTIVE") return;
+
+      return UserApi.activate(token, userId).then((result) => {
+        expect(result.status, "test Client reactivation cleanup").to.eq(200);
+      });
+    })
+  );
+});
 
 Given("the public API has registered a new Client", () => {
   const label = "API Client";
@@ -19,6 +39,38 @@ Given("the public API has registered a new Client", () => {
     ctx.vars.registeredUsername = username;
     ctx.vars.registeredPassword = password;
   });
+});
+
+Given("a Client with an active session exists", () => {
+  const label = "Session Client";
+  const username = newName("client", label);
+  const password = Cypress.expose("newClientPassword");
+
+  return AccountApi.registerLikeThePage({
+    fullName: "Session Test Client",
+    username,
+    email: `${username}@example.com`,
+    password,
+    confirmPassword: password,
+  }).then((response) => {
+    expect(response.status, `Client setup registration (the app answered: ${JSON.stringify(response.body)})`).to.eq(201);
+    const userId = response.body.data.id;
+    ctx.vars.restoreUserId = userId;
+    ctx.vars.restoreUsername = username;
+    return AccountApi.logInToClientApp({ username, password }).then((login) => {
+      expect(login.status, "Client setup login").to.eq(200);
+      ctx.vars.clientToken = login.body.data.token;
+      ctx.vars.clientId = userId;
+    });
+  });
+});
+
+Given("the Admin deactivates that Client", () => {
+  return asAdmin((token) =>
+    UserApi.deactivate(token, ctx.vars.clientId).then((response) => {
+      expect(response.status, "Client setup deactivation").to.eq(200);
+    })
+  );
 });
 
 Given("the upper-case username for Client {string} is saved as {string}", (label, key) => {
@@ -47,6 +99,10 @@ When("the admin searches users for the upper-case partial of Client {string}", (
 
 When("the user list is requested", () => {
   UserApi.list(ctx.token, { page: 1, size: 10 }).as("lastResponse");
+});
+
+When("the Client checks their profile", () => {
+  AccountApi.whoAmI(ctx.vars.clientToken).as("lastResponse");
 });
 
 When("a Client registration is submitted with:", (table) => {

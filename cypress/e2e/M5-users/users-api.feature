@@ -147,3 +147,11 @@ Feature: User Management and Client Registration - API
     And the admin is logged in
     When the admin searches users for the upper-case partial of Client "Client"
     Then the response shows Client "Client" as the only result
+
+  @M5-API-133 @224193U-TC-133
+  Scenario: Deactivating a Client invalidates its existing token
+    Given a Client with an active session exists
+    And the Admin deactivates that Client
+    When the Client checks their profile
+    Then the response status should be 401
+    And the response message should be "Your account is inactive. Please contact support."

@@ -18,8 +18,16 @@ When("the admin/client/visitor adds the main category {string}", (label) => {
   add(nameFor(label));
 });
 
+When("the admin adds the main category {string} in capitals", (label) => {
+  add(nameFor(label).toUpperCase());
+});
+
 When("the admin adds the category {string} under {string}", (label, parent) => {
   add(nameFor(label), parent);
+});
+
+When("the admin adds a category with the exact name {string}", (name) => {
+  add(nameOf(name));
 });
 
 // ---------------------------------------------------------------- what was really saved
@@ -40,4 +48,20 @@ Then("the category {string} is (still )a main category", (label) => {
 
 Then("the category {string} is (still )under {string}", (label, parent) => {
   withSaved(label, ({ parentName }) => expect(parentName, `parent of "${label}"`).to.eq(nameOf(parent)));
+});
+
+/** Counts the categories with this name, in any letter case. */
+function expectCategoriesCalled(name, count) {
+  asAdmin((token) => CategoryApi.list(token, { search: name, size: 100 })).then((res) => {
+    const names = res.body.data.content.map((category) => category.name.toLowerCase());
+    expect(names.filter((found) => found === name.toLowerCase()).length, `categories called "${name}"`).to.eq(count);
+  });
+}
+
+Then("no category is called {string}", (label) => {
+  expectCategoriesCalled(nameOf(label), 0);
+});
+
+Then("only one category is called {string}", (label) => {
+  expectCategoriesCalled(nameOf(label), 1);
 });

@@ -1,1 +1,1 @@
-node scripts/hooks/pre-commit.js
+node scripts/hooks/pre-commit.js # Keep this comment: it swallows the \r that Git for Windows may put at the end of a line.

@@ -68,3 +68,10 @@ Feature: The list of categories in the Admin App
     When the question is confirmed
     Then the message "Category deleted successfully" is shown
     And the list does not include "Pines"
+
+  @M1-UI-16 @known-bug @BUG-01
+  Scenario: Reset also empties the search box
+    Given the "Categories" page is open
+    And the list is searched for "nothing {tag}"
+    When the list is reset
+    Then the "Search by name" field contains ""

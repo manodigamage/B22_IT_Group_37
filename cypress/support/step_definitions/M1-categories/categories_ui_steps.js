@@ -3,6 +3,7 @@ import { Given, Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { nameOf, newName } from "../../context";
 import { CategoryFormPage } from "../../pages/CategoryFormPage";
 import { CategoryListPage } from "../../pages/CategoryListPage";
+import { DashboardPage } from "../../pages/DashboardPage";
 import { ListPage } from "../../pages/shared/ListPage";
 import { createCategory } from "../../test_data";
 
@@ -61,4 +62,10 @@ Then("the category list does not show {string}", (label) => {
   CategoryListPage.find(nameOf(label)).should(($list) => {
     expect(ListPage.names($list), "categories in the list").to.not.include(nameOf(label));
   });
+});
+
+// ---------------------------------------------------------------- the Dashboard (BUG-03)
+
+When("the admin follows the link {string} on the Dashboard", (link) => {
+  DashboardPage.followLink(link);
 });

@@ -38,6 +38,31 @@ When("{int} requests add the main category {string} at the same moment", (count,
   CategoryApi.createAtOnce(count, ctx.token, { name: nameFor(label), parentId: null }).as("responses");
 });
 
+// ---------------------------------------------------------------- finding, moving, deleting
+
+When("the category {string} is requested", (label) => {
+  CategoryApi.getById(ctx.token, idOf(label)).as("lastResponse");
+});
+
+When("the categories are searched for {string}", (text) => {
+  CategoryApi.list(ctx.token, { search: nameOf(text), size: 100 }).as("lastResponse");
+});
+
+When("the admin moves the category {string} under {string}", (label, parent) => {
+  CategoryApi.update(ctx.token, idOf(label), { name: nameOf(label), parentId: idOf(parent) }).as("lastResponse");
+});
+
+When("the admin deletes the category {string}", (label) => {
+  CategoryApi.remove(ctx.token, idOf(label)).as("lastResponse");
+});
+
+Then("the categories found are {string} and {string}", (first, second) => {
+  cy.get("@lastResponse").then((res) => {
+    const names = res.body.data.content.map((category) => category.name);
+    expect(names.join(", "), "categories found").to.eq(`${nameOf(first)}, ${nameOf(second)}`);
+  });
+});
+
 // ---------------------------------------------------------------- what was really saved
 // These ask the API again, as the admin, because an answer alone does not prove that something was saved.
 
@@ -56,6 +81,13 @@ Then("the category {string} is (still )a main category", (label) => {
 
 Then("the category {string} is (still )under {string}", (label, parent) => {
   withSaved(label, ({ parentName }) => expect(parentName, `parent of "${label}"`).to.eq(nameOf(parent)));
+});
+
+Then("the category {string} no longer exists", (label) => {
+  asAdmin((token) => CategoryApi.getById(token, idOf(label))).then((res) => {
+    expect(res.status, `status when asking for "${label}" again`).to.eq(404);
+    expect(res.body.message, "its message").to.eq("Category not found");
+  });
 });
 
 /** Counts the categories with this name, in any letter case. */

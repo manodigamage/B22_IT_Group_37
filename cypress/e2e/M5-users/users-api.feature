@@ -66,3 +66,59 @@ Feature: User Management and Client Registration - API
     Then the response status should be 400
     And the response message should be "Validation failed"
     And the response field "errors.password" should be "Password must contain at least one uppercase letter, one lowercase letter and one number"
+
+  @M5-API-121 @224193U-TC-121 @known-bug @BUG-11
+  Scenario: A Client registered through the public API can sign in
+    Given the public API has registered a new Client
+    When the Client signs in with the registered credentials
+    Then the response status should be 200
+    And the response message should be "Login successful"
+    And the response field "data.token" should exist
+
+  @M5-API-127 @224193U-TC-127
+  Scenario: Registration rejects a case-insensitive duplicate username
+    Given these clients exist:
+      | name      |
+      | Duplicate |
+    And the upper-case username for Client "Duplicate" is saved as "duplicateUsername"
+    And nobody is logged in
+    When a Client registration is submitted with:
+      | fullName        | Duplicate Username User     |
+      | username        | {duplicateUsername}         |
+      | email           | m5another{tag}@example.com  |
+      | password        | Test@12345                  |
+      | confirmPassword | Test@12345                  |
+    Then the response status should be 409
+    And the response message should be "Validation failed"
+    And the response field "errors.username" should be "Username is already taken"
+
+  @M5-API-128 @224193U-TC-128
+  Scenario: Registration rejects a case-insensitive duplicate email
+    Given these clients exist:
+      | name      |
+      | Duplicate |
+    And the upper-case email for Client "Duplicate" is saved as "duplicateEmail"
+    And nobody is logged in
+    When a Client registration is submitted with:
+      | fullName        | Duplicate Email User         |
+      | username        | m5email{tag}                 |
+      | email           | {duplicateEmail}             |
+      | password        | Test@12345                   |
+      | confirmPassword | Test@12345                   |
+    Then the response status should be 409
+    And the response message should be "Validation failed"
+    And the response field "errors.email" should be "Email is already registered"
+
+  @M5-API-129 @224193U-TC-129
+  Scenario: Public registration assigns the Client role when Admin is requested
+    Given nobody is logged in
+    When a Client registration is submitted with:
+      | fullName        | Role Assignment Test       |
+      | username        | m5role{tag}                |
+      | email           | m5role{tag}@example.com    |
+      | password        | Test@12345                 |
+      | confirmPassword | Test@12345                 |
+      | role            | ADMIN                      |
+    Then the response status should be 201
+    And the response field "data.role" should be "CLIENT"
+    And the response field "data.status" should be "ACTIVE"

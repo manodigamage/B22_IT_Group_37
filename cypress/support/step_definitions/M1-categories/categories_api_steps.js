@@ -1,6 +1,7 @@
 /** Steps for the M1 scenarios that use the API. */
 import { Then, When } from "@badeball/cypress-cucumber-preprocessor";
 import { CategoryApi } from "../../api/CategoryApi";
+import { PlantApi } from "../../api/PlantApi";
 import { ctx, idOf, nameOf, newName } from "../../context";
 import { asAdmin } from "../../test_data";
 
@@ -104,4 +105,21 @@ Then("no category is called {string}", (label) => {
 
 Then("only one category is called {string}", (label) => {
   expectCategoriesCalled(nameOf(label), 1);
+});
+
+// ---------------------------------------------------------------- plant prices (BUG-02)
+
+When("the admin lowers the price of {string} to {float}", (label, price) => {
+  PlantApi.getById(ctx.token, idOf(label))
+    .then((res) => {
+      const { name, categoryId, quantity } = res.body.data;
+      return PlantApi.update(ctx.token, idOf(label), { name, categoryId, price, quantity });
+    })
+    .as("lastResponse");
+});
+
+Then("the plant {string} still costs {float}", (label, price) => {
+  asAdmin((token) => PlantApi.getById(token, idOf(label))).then((res) => {
+    expect(res.body.data.price, `saved price of "${label}"`).to.eq(price);
+  });
 });

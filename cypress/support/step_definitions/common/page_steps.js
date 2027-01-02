@@ -27,6 +27,11 @@ Then("the {string} page is shown", (page) => {
   AppPage.address().should("match", AppPage.addressPattern(page));
 });
 
+// Then the "Buy Plant" page for "Fern" is shown: Fern's own page, not just any Buy Plant page.
+Then("the {string} page for {string} is shown", (page, label) => {
+  AppPage.address().should("eq", AppPage.addressFor(page, label));
+});
+
 Then("the message {string} is shown", (message) => {
   AppPage.message().should("have.text", interpolate(message));
 });
@@ -35,8 +40,12 @@ Then("the text {string} should be visible", (text) => {
   AppPage.text(interpolate(text)).should("be.visible");
 });
 
+// The text may still be in a hidden part of the page.
 Then("the text {string} should not be visible", (text) => {
-  AppPage.text(interpolate(text)).should("not.exist");
+  const unwanted = interpolate(text);
+  AppPage.body().should(($body) => {
+    expect(AppPage.visibleTextOf($body).includes(unwanted), `"${unwanted}" is visible on the page`).to.eq(false);
+  });
 });
 
 Then("the browser tab title should be {string}", (title) => {

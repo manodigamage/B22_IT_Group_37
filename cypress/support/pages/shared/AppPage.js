@@ -59,9 +59,15 @@ export const AppPage = {
   /** Matches the address of a page. {id} stands for any number. */
   addressPattern: (page) => new RegExp(`^${addressOf(page).replace("{id}", "\\d+")}$`),
 
+  /** The exact address of a page about one record, e.g. addressFor("Edit Plant", "Fern"). */
+  addressFor: (page, label) => addressOf(page).replace("{id}", idOf(label)),
+
   address: () => cy.location("pathname"),
   tabTitle: () => cy.title(),
   text: (text) => cy.contains(text),
+  body: () => cy.get("body"),
+  /** All the text a user can see, so without the hidden parts of the page. */
+  visibleTextOf: ($body) => $body[0].innerText,
 
   /** The green or red message box at the top of a page. */
   message: () => cy.get('[role="alert"] .alert-text'),

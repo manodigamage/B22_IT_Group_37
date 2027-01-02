@@ -98,12 +98,13 @@ cypress/
 | M5 Users and registration | `M5-users` | `UserApi`, `AccountApi` |
 | M6 Buying, purchases, dashboard | `M6-purchases` | `PurchaseApi`, `DashboardApi` |
 
-1. **Branch** from the latest `main`: `test/<your index>/M3-plants`
+1. **Branch** from the latest `develop`: `test/<your index>/M3-plants`
 2. **Feature file:** `cypress/e2e/M3-plants/plants-api.feature` or `plants-ui.feature`. Tag the feature with `@M3` and
    `@api` or `@ui`.
 3. **Scenario:** take one Task 1 test case and write it as in section 5. Tag it with an ID and the Task 1 number, e.g.
    `@M3-API-01 @<your index>-TC-061`.
-4. **Steps:** use the shared steps (section 7) where they fit. If one is missing, add it to
+4. **Steps:** use the shared steps (section 7) where they fit. Steps of the other modules work in your feature too, so look
+   in their folders before you write a new one. Is it still missing? Add it to
    `cypress/support/step_definitions/M3-plants/plants_steps.js`, as in `example_steps.js`.
 5. **UI form?** Add a page object such as `cypress/support/pages/PlantFormPage.js`, as in `pages/shared/LoginPage.js`.
 6. **Run it** (section 2), then `npm run check`.
@@ -278,11 +279,22 @@ Found a new bug? Add it to the group's bug sheet first and use the next free num
 
 ## 9. Before you push
 
-- Commit small steps on your own branch, and only your own module's files. Then open a pull request to `main`.
+- Commit small steps on your own branch, and only your own module's files.
+- **Bring in the others' work first**, and use their code where you wrote the same thing:
+
+  ```
+  git fetch
+  git rebase origin/develop       # a conflict? fix the file, git add it, then git rebase --continue
+  npm run check                   # also finds steps that two modules have both written
+  git push --force-with-lease     # only ever on your own branch
+  ```
+
+- Then open a pull request to **`develop`** and ask a teammate to review it. Merge it with "Create a merge commit": a
+  squash would turn all your commits into one. At the end, `develop` goes into `main` in the same way.
 - `npm run check` takes a second and needs neither the app nor Cypress. It finds steps without a definition (like
   Cucumber's dry run), steps defined twice, missing tags, leftover `@only`, and most of the rules in sections 4 and 5.
 - **On commit**, a hook refuses `node_modules/`, `reports/`, screenshots, `.idea/` and changes to shared files. Changed a
   shared file on purpose, after asking the group? Git Bash: `ALLOW_SHARED=1 git commit ...`, PowerShell:
-  `$env:ALLOW_SHARED=1`. Merging `main` into your branch is always fine.
+  `$env:ALLOW_SHARED=1`. Merging `develop` into your branch is always fine.
 - **On push**, a hook refuses pushes to `main` and runs the check. Style problems don't stop you from pushing unfinished
   work, but the pull request shows them.

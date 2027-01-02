@@ -74,3 +74,38 @@ Feature: User Management and Client Registration - UI
       | Password         | Test@12345          |
       | Confirm Password | Other@12345         |
     Then the registration field "Confirm Password" shows error "Passwords do not match"
+
+  @M5-UI-143 @224193U-TC-143
+  Scenario: A valid Client registration redirects to Login
+    Given the "Register" page is open
+    When the visitor submits a Client registration with:
+      | Full Name        | Module Five Tester  |
+      | Email            | m5{tag}@example.com |
+      | Username         | m5{tag}             |
+      | Password         | Test@12345          |
+      | Confirm Password | Test@12345          |
+    Then the "Login" page is shown
+    And the message "Registration successful. Please log in." is shown
+
+  @M5-UI-143 @224193U-TC-143
+  Scenario: A registered Client can sign in through Login
+    Given these clients exist:
+      | name   |
+      | Client |
+    And the "Login" page is open
+    When the visitor logs in as "Client" with the password "Passw0rd1"
+    Then the "Plant Catalog" page is shown
+
+  @M5-UI-144 @224193U-TC-144
+  Scenario: Registration rejects an existing username
+    Given these clients exist:
+      | name     |
+      | Existing |
+    And the "Register" page is open
+    When the visitor submits a Client registration with:
+      | Full Name        | Duplicate User             |
+      | Email            | m5another{tag}@example.com |
+      | Username         | {Existing}                 |
+      | Password         | Test@12345                 |
+      | Confirm Password | Test@12345                 |
+    Then the registration field "Username" shows error "Username is already taken"
